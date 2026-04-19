@@ -1,65 +1,137 @@
-import Image from "next/image";
+"use client";
+import { useState, useEffect } from "react";
+import {
+  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell
+} from "recharts";
 
-export default function Home() {
+const COLORS = ["#22c55e", "#ef4444"];
+
+export default function App() {
+  const [user, setUser] = useState<string | null>(null);
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [text, setText] = useState("");
+  const [amount, setAmount] = useState("");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("data");
+    if (saved) setTransactions(JSON.parse(saved));
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("data", JSON.stringify(transactions));
+  }, [transactions]);
+
+  const addTransaction = () => {
+    if (!text || !amount) return;
+    const newTx = {
+      id: Date.now(),
+      text,
+      amount: parseFloat(amount),
+    };
+    setTransactions([...transactions, newTx]);
+    setText("");
+    setAmount("");
+  };
+
+  const income = transactions.filter(t => t.amount > 0).reduce((a, b) => a + b.amount, 0);
+  const expense = transactions.filter(t => t.amount < 0).reduce((a, b) => a + b.amount, 0);
+  const balance = income + expense;
+
+  const chartData = transactions.map((t, i) => ({
+    name: i,
+    value: t.amount,
+  }));
+
+  const pieData = [
+    { name: "Income", value: income },
+    { name: "Expense", value: Math.abs(expense) },
+  ];
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-gray-900">
+        <div className="bg-gray-800 p-6 rounded-xl text-white">
+          <h1 className="text-xl mb-4">Login</h1>
+          <input
+            placeholder="Enter name"
+            className="p-2 mb-4 w-full text-black"
+            onChange={(e) => setUser(e.target.value)}
+          />
+          <button
+            onClick={() => setUser("user")}
+            className="bg-blue-500 w-full p-2 rounded"
+          >
+            Enter
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen bg-gray-900 text-white p-6">
+      <h1 className="text-3xl mb-6">💰 Pro Finance Dashboard</h1>
+
+      <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="bg-gray-800 p-4 rounded">Balance ₹{balance}</div>
+        <div className="bg-gray-800 p-4 rounded text-green-400">Income ₹{income}</div>
+        <div className="bg-gray-800 p-4 rounded text-red-400">Expense ₹{Math.abs(expense)}</div>
+      </div>
+
+      <div className="bg-gray-800 p-4 rounded mb-6">
+        <input
+          className="p-2 mr-2 text-black"
+          placeholder="Text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+        <input
+          className="p-2 mr-2 text-black"
+          placeholder="Amount (+/-)"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+        <button onClick={addTransaction} className="bg-blue-500 p-2 rounded">
+          Add
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="bg-gray-800 p-4 rounded">
+          <ResponsiveContainer width="100%" height={250}>
+            <LineChart data={chartData}>
+              <XAxis dataKey="name" stroke="#fff" />
+              <YAxis stroke="#fff" />
+              <Tooltip />
+              <Line type="monotone" dataKey="value" stroke="#22c55e" />
+            </LineChart>
+          </ResponsiveContainer>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="bg-gray-800 p-4 rounded">
+          <ResponsiveContainer width="100%" height={250}>
+            <PieChart>
+              <Pie data={pieData} dataKey="value">
+                {pieData.map((_, i) => (
+                  <Cell key={i} fill={COLORS[i]} />
+                ))}
+              </Pie>
+            </PieChart>
+          </ResponsiveContainer>
         </div>
-      </main>
+      </div>
+
+      <div className="bg-gray-800 p-4 rounded">
+        <h2 className="mb-4">Transactions</h2>
+        {transactions.map((t) => (
+          <div key={t.id} className="flex justify-between border-b py-2">
+            <span>{t.text}</span>
+            <span className={t.amount > 0 ? "text-green-400" : "text-red-400"}>
+              ₹{t.amount}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
